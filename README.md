@@ -31,7 +31,7 @@ TransitOps is a comprehensive, modern web application for fleet management, desi
 
 ### Prerequisites
 - Node.js (v18 or higher)
-- PostgreSQL (or SQLite, depending on your Prisma config)
+- PostgreSQL 
 
 ### 1. Backend Setup
 
