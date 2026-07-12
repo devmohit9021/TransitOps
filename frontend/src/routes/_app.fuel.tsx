@@ -6,8 +6,10 @@ import { DataToolbar } from "@/components/app/data-toolbar";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { fuelLogs } from "@/lib/mock-data";
 import { ProtectedRoute, PermissionGuard } from "@/components/app/guards";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api-client";
+import { RecordFuelDialog } from "@/components/app/record-fuel-dialog";
 
 export const Route = createFileRoute("/_app/fuel")({ component: FuelPage });
 
@@ -31,6 +33,11 @@ const effByVehicle = [
 ];
 
 function FuelPage() {
+  const { data, isLoading } = useQuery({ queryKey: ["fuel"], queryFn: () => api.get<any>("/fuel?limit=100") });
+  const fuelLogs = Array.isArray(data) ? data : [];
+
+  if (isLoading) return <div className="p-8 text-center text-muted-foreground">Loading fuel logs...</div>;
+
   return (
     <ProtectedRoute permissions={["view:fuel"]}>
     <PageContainer>
@@ -78,8 +85,8 @@ function FuelPage() {
         title="Fuel logs"
         description="Every refuel across the fleet"
         actions={
-          <PermissionGuard permission="record:fuel">
-            <Button className="h-9 bg-[image:var(--gradient-primary)] text-primary-foreground shadow-[var(--shadow-elegant)]"><Plus className="mr-1.5 h-4 w-4" />Log Refuel</Button>
+          <PermissionGuard permission="create:fuel">
+            <RecordFuelDialog />
           </PermissionGuard>
         }
       >
@@ -90,20 +97,21 @@ function FuelPage() {
               <TableHead>Vehicle</TableHead><TableHead>Driver</TableHead><TableHead>Quantity</TableHead><TableHead>Price / L</TableHead><TableHead>Cost</TableHead><TableHead>Mileage</TableHead><TableHead>Date</TableHead>
             </TableRow></TableHeader>
             <TableBody>
-              {fuelLogs.map((f) => (
+              {fuelLogs.length === 0 && <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No fuel logs found.</TableCell></TableRow>}
+              {fuelLogs.map((f: any) => (
                 <TableRow key={f.id} className="hover:bg-secondary/30">
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <Fuel className="h-3.5 w-3.5 text-[color:var(--warning)]" />
-                      <span className="font-mono text-xs">{f.vehicleNumber}</span>
+                      <span className="font-mono text-xs">{f.vehicle?.vehicleNo || "—"}</span>
                     </div>
                   </TableCell>
-                  <TableCell className="text-sm">{f.driverName}</TableCell>
+                  <TableCell className="text-sm">{f.driver?.name || "—"}</TableCell>
                   <TableCell className="text-sm">{f.quantity} L</TableCell>
                   <TableCell className="font-mono text-xs">₹{f.pricePerLiter}</TableCell>
-                  <TableCell className="font-mono text-xs font-medium">₹{f.cost.toLocaleString()}</TableCell>
-                  <TableCell className="text-sm">{f.mileage} km/L</TableCell>
-                  <TableCell className="text-sm">{f.date}</TableCell>
+                  <TableCell className="font-mono text-xs font-medium">₹{(f.totalCost || 0).toLocaleString()}</TableCell>
+                  <TableCell className="text-sm">{(f.odometer / 1000).toFixed(1)} km/L</TableCell>
+                  <TableCell className="text-sm">{new Date(f.date).toLocaleDateString()}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

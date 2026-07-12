@@ -1,4 +1,4 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import {
   LayoutDashboard,
   Truck,
@@ -34,7 +34,8 @@ export function AppSidebar() {
   const collapsed = state === "collapsed";
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isActive = (url: string) => pathname === url || pathname.startsWith(url + "/");
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   
   if (!user) return null;
 
@@ -98,7 +99,6 @@ export function AppSidebar() {
     if (items.length === 0) return null;
     return (
       <SidebarGroup>
-        {!collapsed && <SidebarGroupLabel>{label}</SidebarGroupLabel>}
         <SidebarGroupContent>
           <SidebarMenu>
             {items.map((item) => {
@@ -151,11 +151,14 @@ export function AppSidebar() {
       <SidebarFooter className="border-t border-sidebar-border">
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild tooltip="Logout" className="h-10">
-              <Link to="/login" className="flex items-center gap-3 text-muted-foreground hover:text-foreground">
-                <LogOut className="h-[18px] w-[18px]" />
-                <span>Logout</span>
-              </Link>
+            <SidebarMenuButton
+              asChild={false}
+              tooltip="Logout"
+              className="h-10 cursor-pointer"
+              onClick={async () => { await logout(); navigate({ to: '/login' }); }}
+            >
+              <LogOut className="h-[18px] w-[18px]" />
+              <span>Logout</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

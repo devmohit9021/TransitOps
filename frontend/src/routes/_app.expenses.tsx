@@ -7,8 +7,10 @@ import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { expenses, expenseBreakdown } from "@/lib/mock-data";
 import { ProtectedRoute, PermissionGuard } from "@/components/app/guards";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api-client";
+import { RecordExpenseDialog } from "@/components/app/record-expense-dialog";
 
 export const Route = createFileRoute("/_app/expenses")({ component: ExpensesPage });
 
@@ -18,6 +20,14 @@ const monthly = [
 ];
 
 function ExpensesPage() {
+  const { data: expData, isLoading } = useQuery({ queryKey: ["expenses"], queryFn: () => api.get<any>("/expenses?limit=100") });
+  const { data: breakdownData } = useQuery({ queryKey: ["expenses", "breakdown"], queryFn: () => api.get<any[]>("/expenses/breakdown") });
+
+  const expenses = Array.isArray(expData) ? expData : [];
+  const expenseData = breakdownData?.map((b, i) => ({ name: b.category, value: b._sum.amount, fill: `hsl(var(--chart-${(i % 5) + 1}))` })) || [];
+
+  if (isLoading) return <div className="p-8 text-center text-muted-foreground">Loading expenses...</div>;
+
   return (
     <ProtectedRoute permissions={["view:expenses"]}>
     <PageContainer>
@@ -36,10 +46,10 @@ function ExpensesPage() {
         <SectionCard title="Distribution" description="Where your money goes" contentClassName="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
-              <Pie data={expenseBreakdown} innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value">
-                {expenseBreakdown.map((e, i) => (<Cell key={i} fill={e.fill} />))}
+              <Pie data={expenseData} innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value" nameKey="name">
+                {expenseData.map((e: any, i: number) => (<Cell key={i} fill={e.fill} />))}
               </Pie>
-              <Tooltip contentStyle={{ background: "var(--color-popover)", border: "1px solid var(--color-border)", borderRadius: 10, fontSize: 12 }} formatter={(v: number) => `${v}%`} />
+              <Tooltip contentStyle={{ background: "var(--color-popover)", border: "1px solid var(--color-border)", borderRadius: 10, fontSize: 12 }} formatter={(v: number) => `₹${v.toLocaleString()}`} />
               <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
             </PieChart>
           </ResponsiveContainer>
@@ -50,8 +60,8 @@ function ExpensesPage() {
         title="Expenses"
         description="Every operational spend, awaiting or approved"
         actions={
-          <PermissionGuard permission="record:expenses">
-            <Button className="h-9 bg-[image:var(--gradient-primary)] text-primary-foreground shadow-[var(--shadow-elegant)]"><Plus className="mr-1.5 h-4 w-4" />Add Expense</Button>
+          <PermissionGuard permission="create:expenses">
+            <RecordExpenseDialog />
           </PermissionGuard>
         }
       >
@@ -62,20 +72,21 @@ function ExpensesPage() {
               <TableHead>Type</TableHead><TableHead>Vehicle</TableHead><TableHead>Trip</TableHead><TableHead>Vendor</TableHead><TableHead className="text-right">Amount</TableHead><TableHead>Status</TableHead><TableHead>Date</TableHead>
             </TableRow></TableHeader>
             <TableBody>
-              {expenses.map((e) => (
+              {expenses.length === 0 && <TableRow><TableCell colSpan={7} className="text-center py-8 text-muted-foreground">No expenses found.</TableCell></TableRow>}
+              {expenses.map((e: any) => (
                 <TableRow key={e.id} className="hover:bg-secondary/30">
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <div className="grid h-7 w-7 place-items-center rounded-md bg-primary/10 text-primary"><Receipt className="h-3.5 w-3.5" /></div>
-                      <span className="text-sm font-medium">{e.type}</span>
+                      <span className="text-sm font-medium">{e.category}</span>
                     </div>
                   </TableCell>
-                  <TableCell className="font-mono text-xs">{e.vehicleNumber}</TableCell>
-                  <TableCell className="font-mono text-xs text-muted-foreground">{e.tripNumber ?? "—"}</TableCell>
-                  <TableCell className="text-sm">{e.vendor}</TableCell>
+                  <TableCell className="font-mono text-xs">{e.vehicle?.vehicleNo || "—"}</TableCell>
+                  <TableCell className="font-mono text-xs text-muted-foreground">{e.trip?.tripNumber || "—"}</TableCell>
+                  <TableCell className="text-sm">{e.description || "—"}</TableCell>
                   <TableCell className="text-right font-mono text-xs font-medium">₹{e.amount.toLocaleString()}</TableCell>
-                  <TableCell><StatusBadge status={e.status} /></TableCell>
-                  <TableCell className="text-sm">{e.date}</TableCell>
+                  <TableCell><StatusBadge status="completed" /></TableCell>
+                  <TableCell className="text-sm">{new Date(e.date).toLocaleDateString()}</TableCell>
                 </TableRow>
               ))}
             </TableBody>

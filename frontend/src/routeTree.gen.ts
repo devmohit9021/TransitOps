@@ -14,7 +14,6 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AppVehiclesRouteImport } from './routes/_app.vehicles'
 import { Route as AppTripsRouteImport } from './routes/_app.trips'
 import { Route as AppSettingsRouteImport } from './routes/_app.settings'
 import { Route as AppReportsRouteImport } from './routes/_app.reports'
@@ -22,9 +21,10 @@ import { Route as AppProfileRouteImport } from './routes/_app.profile'
 import { Route as AppMaintenanceRouteImport } from './routes/_app.maintenance'
 import { Route as AppFuelRouteImport } from './routes/_app.fuel'
 import { Route as AppExpensesRouteImport } from './routes/_app.expenses'
-import { Route as AppDriversRouteImport } from './routes/_app.drivers'
 import { Route as AppDashboardRouteImport } from './routes/_app.dashboard'
 import { Route as AppAnalyticsRouteImport } from './routes/_app.analytics'
+import { Route as AppVehiclesIndexRouteImport } from './routes/_app.vehicles.index'
+import { Route as AppDriversIndexRouteImport } from './routes/_app.drivers.index'
 import { Route as AppVehiclesIdRouteImport } from './routes/_app.vehicles.$id'
 import { Route as AppDriversIdRouteImport } from './routes/_app.drivers.$id'
 
@@ -51,11 +51,6 @@ const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
-} as any)
-const AppVehiclesRoute = AppVehiclesRouteImport.update({
-  id: '/vehicles',
-  path: '/vehicles',
-  getParentRoute: () => AppRoute,
 } as any)
 const AppTripsRoute = AppTripsRouteImport.update({
   id: '/trips',
@@ -92,11 +87,6 @@ const AppExpensesRoute = AppExpensesRouteImport.update({
   path: '/expenses',
   getParentRoute: () => AppRoute,
 } as any)
-const AppDriversRoute = AppDriversRouteImport.update({
-  id: '/drivers',
-  path: '/drivers',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -107,15 +97,25 @@ const AppAnalyticsRoute = AppAnalyticsRouteImport.update({
   path: '/analytics',
   getParentRoute: () => AppRoute,
 } as any)
+const AppVehiclesIndexRoute = AppVehiclesIndexRouteImport.update({
+  id: '/vehicles/',
+  path: '/vehicles/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppDriversIndexRoute = AppDriversIndexRouteImport.update({
+  id: '/drivers/',
+  path: '/drivers/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppVehiclesIdRoute = AppVehiclesIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AppVehiclesRoute,
+  id: '/vehicles/$id',
+  path: '/vehicles/$id',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppDriversIdRoute = AppDriversIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AppDriversRoute,
+  id: '/drivers/$id',
+  path: '/drivers/$id',
+  getParentRoute: () => AppRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -125,7 +125,6 @@ export interface FileRoutesByFullPath {
   '/register': typeof RegisterRoute
   '/analytics': typeof AppAnalyticsRoute
   '/dashboard': typeof AppDashboardRoute
-  '/drivers': typeof AppDriversRouteWithChildren
   '/expenses': typeof AppExpensesRoute
   '/fuel': typeof AppFuelRoute
   '/maintenance': typeof AppMaintenanceRoute
@@ -133,9 +132,10 @@ export interface FileRoutesByFullPath {
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
   '/trips': typeof AppTripsRoute
-  '/vehicles': typeof AppVehiclesRouteWithChildren
   '/drivers/$id': typeof AppDriversIdRoute
   '/vehicles/$id': typeof AppVehiclesIdRoute
+  '/drivers/': typeof AppDriversIndexRoute
+  '/vehicles/': typeof AppVehiclesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -144,7 +144,6 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/analytics': typeof AppAnalyticsRoute
   '/dashboard': typeof AppDashboardRoute
-  '/drivers': typeof AppDriversRouteWithChildren
   '/expenses': typeof AppExpensesRoute
   '/fuel': typeof AppFuelRoute
   '/maintenance': typeof AppMaintenanceRoute
@@ -152,9 +151,10 @@ export interface FileRoutesByTo {
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
   '/trips': typeof AppTripsRoute
-  '/vehicles': typeof AppVehiclesRouteWithChildren
   '/drivers/$id': typeof AppDriversIdRoute
   '/vehicles/$id': typeof AppVehiclesIdRoute
+  '/drivers': typeof AppDriversIndexRoute
+  '/vehicles': typeof AppVehiclesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -165,7 +165,6 @@ export interface FileRoutesById {
   '/register': typeof RegisterRoute
   '/_app/analytics': typeof AppAnalyticsRoute
   '/_app/dashboard': typeof AppDashboardRoute
-  '/_app/drivers': typeof AppDriversRouteWithChildren
   '/_app/expenses': typeof AppExpensesRoute
   '/_app/fuel': typeof AppFuelRoute
   '/_app/maintenance': typeof AppMaintenanceRoute
@@ -173,9 +172,10 @@ export interface FileRoutesById {
   '/_app/reports': typeof AppReportsRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/trips': typeof AppTripsRoute
-  '/_app/vehicles': typeof AppVehiclesRouteWithChildren
   '/_app/drivers/$id': typeof AppDriversIdRoute
   '/_app/vehicles/$id': typeof AppVehiclesIdRoute
+  '/_app/drivers/': typeof AppDriversIndexRoute
+  '/_app/vehicles/': typeof AppVehiclesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -186,7 +186,6 @@ export interface FileRouteTypes {
     | '/register'
     | '/analytics'
     | '/dashboard'
-    | '/drivers'
     | '/expenses'
     | '/fuel'
     | '/maintenance'
@@ -194,9 +193,10 @@ export interface FileRouteTypes {
     | '/reports'
     | '/settings'
     | '/trips'
-    | '/vehicles'
     | '/drivers/$id'
     | '/vehicles/$id'
+    | '/drivers/'
+    | '/vehicles/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -205,7 +205,6 @@ export interface FileRouteTypes {
     | '/register'
     | '/analytics'
     | '/dashboard'
-    | '/drivers'
     | '/expenses'
     | '/fuel'
     | '/maintenance'
@@ -213,9 +212,10 @@ export interface FileRouteTypes {
     | '/reports'
     | '/settings'
     | '/trips'
-    | '/vehicles'
     | '/drivers/$id'
     | '/vehicles/$id'
+    | '/drivers'
+    | '/vehicles'
   id:
     | '__root__'
     | '/'
@@ -225,7 +225,6 @@ export interface FileRouteTypes {
     | '/register'
     | '/_app/analytics'
     | '/_app/dashboard'
-    | '/_app/drivers'
     | '/_app/expenses'
     | '/_app/fuel'
     | '/_app/maintenance'
@@ -233,9 +232,10 @@ export interface FileRouteTypes {
     | '/_app/reports'
     | '/_app/settings'
     | '/_app/trips'
-    | '/_app/vehicles'
     | '/_app/drivers/$id'
     | '/_app/vehicles/$id'
+    | '/_app/drivers/'
+    | '/_app/vehicles/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -282,13 +282,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/_app/vehicles': {
-      id: '/_app/vehicles'
-      path: '/vehicles'
-      fullPath: '/vehicles'
-      preLoaderRoute: typeof AppVehiclesRouteImport
-      parentRoute: typeof AppRoute
     }
     '/_app/trips': {
       id: '/_app/trips'
@@ -339,13 +332,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppExpensesRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/drivers': {
-      id: '/_app/drivers'
-      path: '/drivers'
-      fullPath: '/drivers'
-      preLoaderRoute: typeof AppDriversRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/dashboard': {
       id: '/_app/dashboard'
       path: '/dashboard'
@@ -360,51 +346,40 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAnalyticsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/vehicles/': {
+      id: '/_app/vehicles/'
+      path: '/vehicles'
+      fullPath: '/vehicles/'
+      preLoaderRoute: typeof AppVehiclesIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/drivers/': {
+      id: '/_app/drivers/'
+      path: '/drivers'
+      fullPath: '/drivers/'
+      preLoaderRoute: typeof AppDriversIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/vehicles/$id': {
       id: '/_app/vehicles/$id'
-      path: '/$id'
+      path: '/vehicles/$id'
       fullPath: '/vehicles/$id'
       preLoaderRoute: typeof AppVehiclesIdRouteImport
-      parentRoute: typeof AppVehiclesRoute
+      parentRoute: typeof AppRoute
     }
     '/_app/drivers/$id': {
       id: '/_app/drivers/$id'
-      path: '/$id'
+      path: '/drivers/$id'
       fullPath: '/drivers/$id'
       preLoaderRoute: typeof AppDriversIdRouteImport
-      parentRoute: typeof AppDriversRoute
+      parentRoute: typeof AppRoute
     }
   }
 }
 
-interface AppDriversRouteChildren {
-  AppDriversIdRoute: typeof AppDriversIdRoute
-}
-
-const AppDriversRouteChildren: AppDriversRouteChildren = {
-  AppDriversIdRoute: AppDriversIdRoute,
-}
-
-const AppDriversRouteWithChildren = AppDriversRoute._addFileChildren(
-  AppDriversRouteChildren,
-)
-
-interface AppVehiclesRouteChildren {
-  AppVehiclesIdRoute: typeof AppVehiclesIdRoute
-}
-
-const AppVehiclesRouteChildren: AppVehiclesRouteChildren = {
-  AppVehiclesIdRoute: AppVehiclesIdRoute,
-}
-
-const AppVehiclesRouteWithChildren = AppVehiclesRoute._addFileChildren(
-  AppVehiclesRouteChildren,
-)
-
 interface AppRouteChildren {
   AppAnalyticsRoute: typeof AppAnalyticsRoute
   AppDashboardRoute: typeof AppDashboardRoute
-  AppDriversRoute: typeof AppDriversRouteWithChildren
   AppExpensesRoute: typeof AppExpensesRoute
   AppFuelRoute: typeof AppFuelRoute
   AppMaintenanceRoute: typeof AppMaintenanceRoute
@@ -412,13 +387,15 @@ interface AppRouteChildren {
   AppReportsRoute: typeof AppReportsRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppTripsRoute: typeof AppTripsRoute
-  AppVehiclesRoute: typeof AppVehiclesRouteWithChildren
+  AppDriversIdRoute: typeof AppDriversIdRoute
+  AppVehiclesIdRoute: typeof AppVehiclesIdRoute
+  AppDriversIndexRoute: typeof AppDriversIndexRoute
+  AppVehiclesIndexRoute: typeof AppVehiclesIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppAnalyticsRoute: AppAnalyticsRoute,
   AppDashboardRoute: AppDashboardRoute,
-  AppDriversRoute: AppDriversRouteWithChildren,
   AppExpensesRoute: AppExpensesRoute,
   AppFuelRoute: AppFuelRoute,
   AppMaintenanceRoute: AppMaintenanceRoute,
@@ -426,7 +403,10 @@ const AppRouteChildren: AppRouteChildren = {
   AppReportsRoute: AppReportsRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppTripsRoute: AppTripsRoute,
-  AppVehiclesRoute: AppVehiclesRouteWithChildren,
+  AppDriversIdRoute: AppDriversIdRoute,
+  AppVehiclesIdRoute: AppVehiclesIdRoute,
+  AppDriversIndexRoute: AppDriversIndexRoute,
+  AppVehiclesIndexRoute: AppVehiclesIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

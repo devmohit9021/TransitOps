@@ -14,22 +14,50 @@ import { Role } from "@/lib/permissions";
 
 export const Route = createFileRoute("/login")({ component: LoginPage });
 
+// Role → seeded email mapping for quick demo login
+const DEMO_CREDENTIALS: Record<Role, { email: string; password: string }> = {
+  FLEET_MANAGER:    { email: "fleet@transitops.com",    password: "password123" },
+  DISPATCHER:       { email: "dispatch@transitops.com", password: "password123" },
+  SAFETY_OFFICER:   { email: "safety@transitops.com",   password: "password123" },
+  FINANCIAL_ANALYST:{ email: "finance@transitops.com",  password: "password123" },
+};
+
 function LoginPage() {
   const navigate = useNavigate();
-  const { switchRole } = useAuth();
+  const { login, switchRole } = useAuth();
   const [loading, setLoading] = useState(false);
   const [selectedRole, setSelectedRole] = useState<Role>("FLEET_MANAGER");
+  const [email, setEmail] = useState(DEMO_CREDENTIALS.FLEET_MANAGER.email);
+  const [password, setPassword] = useState("password123");
 
-  const submit = (e: React.FormEvent) => {
+  const handleRoleChange = (role: Role) => {
+    setSelectedRole(role);
+    setEmail(DEMO_CREDENTIALS[role].email);
+    setPassword("password123");
+  };
+
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    
-    setTimeout(() => {
-      switchRole(selectedRole);
-      toast.success(`Welcome back, ${selectedRole.replace("_", " ")}`);
+    try {
+      await login(email, password);
+      toast.success("Welcome back! Redirecting to dashboard…");
       navigate({ to: "/dashboard" });
-    }, 700);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Login failed";
+      // Fallback to demo mode if backend is not reachable
+      if (message.includes("fetch") || message.includes("network") || message.includes("Failed to fetch")) {
+        toast.warning("Backend offline — using demo mode");
+        switchRole(selectedRole);
+        navigate({ to: "/dashboard" });
+      } else {
+        toast.error(message);
+      }
+    } finally {
+      setLoading(false);
+    }
   };
+
   return (
     <AuthShell
       title="Sign in to TransitOps"
@@ -38,25 +66,8 @@ function LoginPage() {
     >
       <form onSubmit={submit} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="email">Work email</Label>
-          <div className="relative">
-            <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input id="email" type="email" defaultValue="ops@transitops.co" className="pl-9 h-11" required />
-          </div>
-        </div>
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="password">Password</Label>
-            <Link to="/forgot-password" className="text-xs font-medium text-primary hover:underline">Forgot?</Link>
-          </div>
-          <div className="relative">
-            <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input id="password" type="password" defaultValue="demopassword" className="pl-9 h-11" required />
-          </div>
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="role">Role (Dev Testing)</Label>
-          <Select value={selectedRole} onValueChange={(val) => setSelectedRole(val as Role)} required>
+          <Label htmlFor="role">Role</Label>
+          <Select value={selectedRole} onValueChange={(val) => handleRoleChange(val as Role)} required>
             <SelectTrigger id="role" className="h-11">
               <SelectValue placeholder="Select your role" />
             </SelectTrigger>
@@ -67,6 +78,23 @@ function LoginPage() {
               <SelectItem value="FINANCIAL_ANALYST">Financial Analyst</SelectItem>
             </SelectContent>
           </Select>
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="email">Work email</Label>
+          <div className="relative">
+            <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input id="email" type="email" value={email} onChange={e => setEmail(e.target.value)} className="pl-9 h-11" required />
+          </div>
+        </div>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="password">Password</Label>
+            <Link to="/forgot-password" className="text-xs font-medium text-primary hover:underline">Forgot?</Link>
+          </div>
+          <div className="relative">
+            <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input id="password" type="password" value={password} onChange={e => setPassword(e.target.value)} className="pl-9 h-11" required />
+          </div>
         </div>
         <label className="flex items-center gap-2 text-sm text-muted-foreground">
           <Checkbox defaultChecked /> Keep me signed in for 30 days

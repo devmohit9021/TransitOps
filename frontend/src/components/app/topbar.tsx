@@ -1,4 +1,4 @@
-import { Link, useRouterState } from "@tanstack/react-router";
+import { Link, useRouterState, useNavigate } from "@tanstack/react-router";
 import {
   Bell,
   Search,
@@ -45,7 +45,8 @@ const titles: Record<string, { title: string; crumbs: { label: string; to?: stri
 export function Topbar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { theme, toggle } = useTheme();
-  const { user, switchRole } = useAuth();
+  const { user, switchRole, logout } = useAuth();
+  const navigate = useNavigate();
   const entry =
     titles[pathname] ??
     (pathname.startsWith("/vehicles/")
@@ -156,8 +157,11 @@ export function Topbar() {
                 </DropdownMenuItem>
               ))}
               <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link to="/login" className="cursor-pointer"><LogOut className="mr-2 h-4 w-4" /> Log out</Link>
+              <DropdownMenuItem 
+                className="cursor-pointer" 
+                onClick={async () => { await logout(); navigate({ to: '/login' }); }}
+              >
+                <LogOut className="mr-2 h-4 w-4" /> Log out
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

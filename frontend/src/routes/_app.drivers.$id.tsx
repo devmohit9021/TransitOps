@@ -8,13 +8,16 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { drivers, trips } from "@/lib/mock-data";
+import { api } from "@/lib/api-client";
 
 export const Route = createFileRoute("/_app/drivers/$id")({
-  loader: ({ params }) => {
-    const driver = drivers.find((d) => d.id === params.id);
-    if (!driver) throw notFound();
-    return { driver };
+  loader: async ({ params }) => {
+    try {
+      const res = await api.get<any>(`/drivers/${params.id}`);
+      return { driver: res };
+    } catch (e) {
+      throw notFound();
+    }
   },
   component: DriverDetail,
   notFoundComponent: () => (
@@ -28,7 +31,7 @@ export const Route = createFileRoute("/_app/drivers/$id")({
 
 function DriverDetail() {
   const { driver: d } = Route.useLoaderData();
-  const myTrips = trips.filter((t) => t.driverId === d.id);
+  const myTrips = d.trips || [];
   return (
     <PageContainer>
       <div><Button asChild variant="ghost" size="sm" className="h-8"><Link to="/drivers"><ArrowLeft className="mr-1 h-3.5 w-3.5" />All drivers</Link></Button></div>
@@ -44,20 +47,20 @@ function DriverDetail() {
             <div className="text-xs text-muted-foreground">Employee ID · EMP-{d.id.toUpperCase()}</div>
             <div className="mt-2"><StatusBadge status={d.status} /></div>
             <div className="mt-4 grid w-full grid-cols-2 gap-2 text-xs">
-              <div className="rounded-lg border bg-secondary/30 p-2.5 text-left"><div className="text-[10px] uppercase tracking-wide text-muted-foreground">Trips</div><div className="mt-0.5 text-lg font-semibold">{d.trips}</div></div>
-              <div className="rounded-lg border bg-secondary/30 p-2.5 text-left"><div className="text-[10px] uppercase tracking-wide text-muted-foreground">Experience</div><div className="mt-0.5 text-lg font-semibold">{d.experience}y</div></div>
+              <div className="rounded-lg border bg-secondary/30 p-2.5 text-left"><div className="text-[10px] uppercase tracking-wide text-muted-foreground">Trips</div><div className="mt-0.5 text-lg font-semibold">{d._count?.trips || 0}</div></div>
+              <div className="rounded-lg border bg-secondary/30 p-2.5 text-left"><div className="text-[10px] uppercase tracking-wide text-muted-foreground">Experience</div><div className="mt-0.5 text-lg font-semibold">{d.experienceYears || 0}y</div></div>
             </div>
             <div className="mt-4 w-full space-y-3 text-left text-sm">
               <Row icon={Phone} v={d.phone} />
-              <Row icon={Mail} v={d.email} />
-              <Row icon={IdCard} v={d.license} mono />
+              <Row icon={Mail} v={d.email || "No email"} />
+              <Row icon={IdCard} v={d.licenseNo} mono />
             </div>
           </div>
         </SectionCard>
         <div className="space-y-4">
           <SectionCard title="Performance" description="Rolling 90-day metrics">
             <div className="grid gap-4 sm:grid-cols-3">
-              <Metric label="Safety score" value={d.safetyScore} suffix="/100" tone="success" />
+              <Metric label="Safety score" value={d.safetyScore || 100} suffix="/100" tone="success" />
               <Metric label="On-time delivery" value={96} suffix="%" tone="primary" />
               <Metric label="Fuel efficiency" value={92} suffix="%" tone="primary" />
             </div>
@@ -95,13 +98,13 @@ function DriverDetail() {
                         <TableHead>Trip</TableHead><TableHead>Route</TableHead><TableHead>Distance</TableHead><TableHead>Status</TableHead><TableHead>Revenue</TableHead>
                       </TableRow></TableHeader>
                       <TableBody>
-                        {myTrips.map((t) => (
+                        {myTrips.map((t: any) => (
                           <TableRow key={t.id}>
                             <TableCell className="font-mono text-xs">{t.tripNumber}</TableCell>
                             <TableCell className="text-sm">{t.source} → {t.destination}</TableCell>
-                            <TableCell className="text-sm">{t.distance} km</TableCell>
+                            <TableCell className="text-sm">{t.actualDistance || t.plannedDistance} km</TableCell>
                             <TableCell><StatusBadge status={t.status} /></TableCell>
-                            <TableCell className="font-mono text-xs">₹{t.revenue.toLocaleString()}</TableCell>
+                            <TableCell className="font-mono text-xs">₹{(t.actualRevenue || t.estimatedRevenue || 0).toLocaleString()}</TableCell>
                           </TableRow>
                         ))}
                       </TableBody>
@@ -113,8 +116,8 @@ function DriverDetail() {
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="rounded-lg border p-4">
                     <div className="text-xs text-muted-foreground">Commercial License (HMV)</div>
-                    <div className="mt-1 font-mono text-sm">{d.license}</div>
-                    <div className="mt-2 text-xs">Expires <span className="font-medium">{d.licenseExpiry}</span></div>
+                    <div className="mt-1 font-mono text-sm">{d.licenseNo}</div>
+                    <div className="mt-2 text-xs">Expires <span className="font-medium">{new Date(d.licenseExpiry).toLocaleDateString()}</span></div>
                   </div>
                   <div className="rounded-lg border p-4">
                     <div className="text-xs text-muted-foreground">Hazardous goods endorsement</div>

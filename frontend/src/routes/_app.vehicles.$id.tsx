@@ -6,13 +6,16 @@ import { StatusBadge } from "@/components/app/status-badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { vehicles, maintenance, fuelLogs, trips, expenses } from "@/lib/mock-data";
+import { api } from "@/lib/api-client";
 
 export const Route = createFileRoute("/_app/vehicles/$id")({
-  loader: ({ params }) => {
-    const vehicle = vehicles.find((v) => v.id === params.id);
-    if (!vehicle) throw notFound();
-    return { vehicle };
+  loader: async ({ params }) => {
+    try {
+      const res = await api.get<any>(`/vehicles/${params.id}`);
+      return { vehicle: res };
+    } catch (e) {
+      throw notFound();
+    }
   },
   component: VehicleDetail,
   notFoundComponent: () => (
@@ -26,10 +29,10 @@ export const Route = createFileRoute("/_app/vehicles/$id")({
 
 function VehicleDetail() {
   const { vehicle: v } = Route.useLoaderData();
-  const vMaint = maintenance.filter((m) => m.vehicleNumber === v.vehicleNumber);
-  const vFuel = fuelLogs.filter((f) => f.vehicleNumber === v.vehicleNumber);
-  const vTrips = trips.filter((t) => t.vehicleNumber === v.vehicleNumber);
-  const vExp = expenses.filter((e) => e.vehicleNumber === v.vehicleNumber);
+  const vMaint = v.maintenance || [];
+  const vTrips = v.trips || [];
+  const vFuel = [] as any[]; // Not included in findById
+  const vExp = [] as any[]; // Not included in findById
 
   return (
     <PageContainer>
@@ -55,15 +58,14 @@ function VehicleDetail() {
         <SectionCard title="General information" actions={<Button size="sm" variant="outline" className="h-8">Edit</Button>}>
           <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
             {[
-              ["Registration", v.registration],
+              ["Registration", v.registrationNo],
               ["Model", v.model],
               ["Type", v.type],
-              ["Capacity", v.capacity],
-              ["Odometer", `${v.odometer.toLocaleString()} km`],
-              ["Fuel efficiency", `${v.fuelEfficiency} km/L`],
-              ["Last service", v.lastService],
-              ["Assigned driver", v.assignedDriver ?? "—"],
-              ["Insurance", "Valid till 2027-05"],
+              ["Capacity", `${v.maxCapacity} kg`],
+              ["Odometer", `${v.currentOdometer?.toLocaleString()} km`],
+              ["Purchase Date", v.purchaseDate ? new Date(v.purchaseDate).toLocaleDateString() : "—"],
+              ["Assigned driver", "—"],
+              ["Insurance", v.insuranceExpiry ? `Valid till ${new Date(v.insuranceExpiry).toLocaleDateString()}` : "—"],
             ].map(([k, val]) => (
               <div key={k}>
                 <dt className="text-[11px] uppercase tracking-wide text-muted-foreground">{k}</dt>
@@ -77,10 +79,10 @@ function VehicleDetail() {
       {/* Quick stats */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { icon: MapPinned, label: "Trips completed", value: vTrips.length },
-          { icon: Gauge, label: "Lifetime distance", value: `${(v.odometer / 1000).toFixed(1)}k km` },
-          { icon: Fuel, label: "Fuel logs", value: vFuel.length },
-          { icon: Wrench, label: "Service events", value: vMaint.length },
+          { icon: MapPinned, label: "Trips completed", value: v._count?.trips || 0 },
+          { icon: Gauge, label: "Lifetime distance", value: `${((v.currentOdometer || 0) / 1000).toFixed(1)}k km` },
+          { icon: Fuel, label: "Fuel logs", value: v._count?.fuelLogs || 0 },
+          { icon: Wrench, label: "Service events", value: v._count?.expenses || 0 },
         ].map((s, i) => (
           <div key={i} className="rounded-xl border bg-card p-4">
             <div className="flex items-center gap-2 text-[11px] uppercase tracking-wide text-muted-foreground">
@@ -104,18 +106,18 @@ function VehicleDetail() {
           <TabsContent value="trips" className="mt-4">
             <MiniTable
               cols={["Trip", "Route", "Driver", "Status", "Revenue"]}
-              rows={vTrips.map((t) => [
+              rows={vTrips.map((t: any) => [
                 <span className="font-mono text-xs">{t.tripNumber}</span>,
                 <span>{t.source} → {t.destination}</span>,
-                <span className="text-sm">{t.driverName}</span>,
+                <span className="text-sm">{t.driver?.name || "—"}</span>,
                 <StatusBadge status={t.status} />,
-                <span className="font-mono text-xs">₹{t.revenue.toLocaleString()}</span>,
+                <span className="font-mono text-xs">₹{(t.actualRevenue || t.estimatedRevenue || 0).toLocaleString()}</span>,
               ])}
             />
           </TabsContent>
           <TabsContent value="maint" className="mt-4">
-            <MiniTable cols={["Type", "Workshop", "Cost", "Status", "Dates"]} rows={vMaint.map((m) => [
-              m.type, m.workshop, `₹${m.cost.toLocaleString()}`, <StatusBadge status={m.status} />, `${m.startDate} → ${m.endDate}`,
+            <MiniTable cols={["Type", "Workshop", "Cost", "Status", "Dates"]} rows={vMaint.map((m: any) => [
+              m.serviceType, m.workshop || 'Workshop', `₹${(m.cost || 0).toLocaleString()}`, <StatusBadge status={m.status} />, `${new Date(m.startDate).toLocaleDateString()} → ${new Date(m.endDate).toLocaleDateString()}`,
             ])} />
           </TabsContent>
           <TabsContent value="fuel" className="mt-4">

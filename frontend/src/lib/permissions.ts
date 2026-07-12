@@ -52,7 +52,6 @@ export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
     "view:reports" // Compliance reports
   ],
   FINANCIAL_ANALYST: [
-    "view:maintenance", // View only
     "view:fuel", "record:fuel",
     "view:expenses", "record:expenses",
     "view:reports", "export:reports", "view:analytics"

@@ -1,38 +1,30 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { PageContainer } from "@/components/app/page-container";
 import { SectionCard } from "@/components/app/section-card";
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, RadialBar, RadialBarChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { expenseBreakdown, revenueOverview, monthlyTrips } from "@/lib/mock-data";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, RadialBar, RadialBarChart, ResponsiveContainer, Tooltip, XAxis, YAxis, PolarAngleAxis } from "recharts";
+import { useQuery } from "@tanstack/react-query";
+import { api } from "@/lib/api-client";
 
 export const Route = createFileRoute("/_app/analytics")({ component: AnalyticsPage });
 
-const fuelVsMaint = [
-  { m: "Jan", fuel: 32, maint: 14 }, { m: "Feb", fuel: 34, maint: 12 }, { m: "Mar", fuel: 36, maint: 18 },
-  { m: "Apr", fuel: 33, maint: 16 }, { m: "May", fuel: 38, maint: 15 }, { m: "Jun", fuel: 41, maint: 20 },
-  { m: "Jul", fuel: 44, maint: 22 },
-];
-
-const util = [
-  { name: "Utilization", value: 78, fill: "var(--color-chart-1)" },
-];
-
-const driverPerf = [
-  { name: "Rajesh", score: 94 }, { name: "Priya", score: 97 }, { name: "Ahmed", score: 89 },
-  { name: "Sunita", score: 92 }, { name: "Vikram", score: 88 }, { name: "Anita", score: 95 },
-  { name: "Sanjay", score: 91 }, { name: "Meena", score: 96 },
-];
-
-const completion = [
-  { w: "Wk 1", rate: 92 }, { w: "Wk 2", rate: 94 }, { w: "Wk 3", rate: 91 },
-  { w: "Wk 4", rate: 95 }, { w: "Wk 5", rate: 96 }, { w: "Wk 6", rate: 97 },
-];
-
-const profit = [
-  { m: "Jan", p: 4.3 }, { m: "Feb", p: 4.7 }, { m: "Mar", p: 5.6 },
-  { m: "Apr", p: 5.2 }, { m: "May", p: 6.6 }, { m: "Jun", p: 7.8 }, { m: "Jul", p: 9.2 },
-];
-
 function AnalyticsPage() {
+  const { data: revData } = useQuery({ queryKey: ["revenue-overview"], queryFn: () => api.get<any[]>("/dashboard/revenue-overview") });
+  const { data: expData } = useQuery({ queryKey: ["expenses", "breakdown"], queryFn: () => api.get<any[]>("/expenses/breakdown") });
+  const { data: analytics } = useQuery({ queryKey: ["analytics"], queryFn: () => api.get<any>("/dashboard/analytics") });
+  const { data: kpis } = useQuery({ queryKey: ["kpis"], queryFn: () => api.get<any>("/dashboard/kpis") });
+
+  const revenueOverview = revData || [];
+  const expenseBreakdown = expData?.map((b, i) => ({ name: b.category, value: b._sum.amount, fill: `hsl(var(--chart-${(i % 5) + 1}))` })) || [];
+
+  const fuelVsMaint = analytics?.fuelVsMaint || [];
+  const monthlyTrips = analytics?.monthlyTrips || [];
+  const driverPerf = analytics?.driverPerf || [];
+  const completion = analytics?.completion || [];
+  const profit = analytics?.profit || [];
+
+  const utilization = kpis?.fleet?.utilization || 0;
+  const util = [{ name: "Active", value: utilization, fill: "var(--color-chart-2)" }];
+
   return (
     <PageContainer>
       <div className="grid gap-4 lg:grid-cols-3">
@@ -55,12 +47,13 @@ function AnalyticsPage() {
         <SectionCard title="Fleet utilization" description="Current period" contentClassName="h-72">
           <ResponsiveContainer width="100%" height="100%">
             <RadialBarChart data={util} innerRadius="60%" outerRadius="100%" startAngle={90} endAngle={-270}>
+              <PolarAngleAxis type="number" domain={[0, 100]} angleAxisId={0} tick={false} />
               <RadialBar dataKey="value" cornerRadius={10} background={{ fill: "var(--color-secondary)" }} />
               <Tooltip contentStyle={{ background: "var(--color-popover)", border: "1px solid var(--color-border)", borderRadius: 10, fontSize: 12 }} formatter={(v: number) => `${v}%`} />
             </RadialBarChart>
           </ResponsiveContainer>
           <div className="pointer-events-none -mt-40 text-center">
-            <div className="text-3xl font-semibold tracking-tight">78%</div>
+            <div className="text-3xl font-semibold tracking-tight">{utilization}%</div>
             <div className="text-xs text-muted-foreground">Fleet active right now</div>
           </div>
         </SectionCard>
@@ -135,10 +128,10 @@ function AnalyticsPage() {
         <SectionCard title="Expense breakdown" description="Category share" contentClassName="h-64">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
-              <Pie data={expenseBreakdown} innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value">
-                {expenseBreakdown.map((e, i) => (<Cell key={i} fill={e.fill} />))}
+              <Pie data={expenseBreakdown} innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value" nameKey="name">
+                {expenseBreakdown.map((e: any, i: number) => (<Cell key={i} fill={e.fill} />))}
               </Pie>
-              <Tooltip contentStyle={{ background: "var(--color-popover)", border: "1px solid var(--color-border)", borderRadius: 10, fontSize: 12 }} formatter={(v: number) => `${v}%`} />
+              <Tooltip contentStyle={{ background: "var(--color-popover)", border: "1px solid var(--color-border)", borderRadius: 10, fontSize: 12 }} formatter={(v: number) => `₹${v.toLocaleString()}`} />
               <Legend iconType="circle" wrapperStyle={{ fontSize: 11 }} />
             </PieChart>
           </ResponsiveContainer>
